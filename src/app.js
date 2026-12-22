@@ -358,7 +358,7 @@ document.addEventListener('click',e=>{
       'resume-save':()=>{
         try{releaseHold();}catch(e){
           if(!exportStarted)throw e;
-          modal(`<h2>書き出したファイルを確かめましたか？</h2><p>保存を再開すると、このブラウザに残る元のセーブは上書きされます。ファイルが無ければ、元に戻せません。</p><button class="danger wide" data-action="confirm-resume">ファイルを確かめたので再開する</button><button class="text-button" data-action="close">まだ確かめていない</button>`);return;
+          modal(`<h2>ファイルの確認</h2><p>書き出したファイルがあることを確かめましたか？ 保存を再開すると、このブラウザに残る元のセーブは上書きされ、ファイルが無ければ元に戻せません。</p><p class="button-row"><button class="danger" data-action="confirm-resume">確かめたので再開</button><button data-action="close">まだ確かめていない</button></p>`);return;
         }
         save();settings();toast('保存を再開しました');
       },
