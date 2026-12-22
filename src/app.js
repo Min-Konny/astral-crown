@@ -2,13 +2,13 @@ import * as G from './game.js';
 import {icon,summonView,homeView,earnView,shopView,ascensionView,refreshEconomy} from './royal-ui.js';
 import {portraitHTML} from './character-art.js';
 import {createStage} from './scenes.js';
-import {SAVE_KEY,rankingContinuation,continueRanking,levelTransaction,resourceTransaction,transact,receipt,trainTransaction,patrolDestination,battleReadout,restoreBattleSave,restorePendingBattle,pendingCombat,pendingBattleToken,startPendingBattle,advancePendingBattle,changeBattleMode} from './session.js';
+import {SAVE_KEY,latestTabOnly,rankingContinuation,continueRanking,levelTransaction,resourceTransaction,transact,receipt,trainTransaction,patrolDestination,battleReadout,restoreBattleSave,restorePendingBattle,pendingCombat,pendingBattleToken,startPendingBattle,advancePendingBattle,changeBattleMode} from './session.js';
 const $=q=>document.querySelector(q), key=SAVE_KEY;
 document.querySelectorAll('nav [data-page]').forEach(b=>{b.querySelector('span').innerHTML='';b.querySelector('span').className='painted-nav-icon';b.querySelector('span').setAttribute('aria-hidden','true');});
 $('#settings').innerHTML=icon('gear');
 // Preview tabs use tab-scoped storage so QA never touches a player's local save.
 const preview=new URLSearchParams(location.search).get('preview')==='1';
-const storage={getItem:k=>(preview?sessionStorage:localStorage).getItem(k),setItem:(k,v)=>(preview?sessionStorage:localStorage).setItem(k,v)};
+const storage=latestTabOnly({getItem:k=>(preview?sessionStorage:localStorage).getItem(k),setItem:(k,v)=>(preview?sessionStorage:localStorage).setItem(k,v)});
 const fmt=n=>Math.floor(n).toLocaleString('ja-JP'), pct=n=>(n*100).toFixed(2);
 let state=G.initialState(), page='home', banner='pickup', count=10, filter='all', packQuantity=1, timer, audio, saveFailed=false, restored=0, recovered=false,recoveredBattle=false;
 try{
@@ -19,9 +19,21 @@ try{
   }
 }catch{saveFailed=true;}
 function save(){
+  if(stopIfStale())return;
   state.lastSeen=Date.now();
   try{storage.setItem(key,JSON.stringify(state));$('#save-status').textContent='✓ このブラウザに保存済み';}
   catch{if(!saveFailed)toast('保存できません。設定からセーブを書き出してください');saveFailed=true;$('#save-status').textContent='保存不可 · 書き出してください';}
+}
+// The most recently opened tab owns the save; older tabs stop and ask for a reload.
+let stopped=false;
+function stopIfStale(){
+  if(stopped)return true;
+  try{stopped=storage.changed();}catch{return false;}
+  if(stopped){
+    saveFailed=true;$('#save-status').textContent='保存停止中 · 再読み込みしてください';
+    toast('別のタブで進んだため、このタブの保存を止めました。再読み込みすると最新の状態から続けられます');
+  }
+  return stopped;
 }
 let toastTimer;
 function toast(text){
@@ -338,9 +350,9 @@ document.addEventListener('click',e=>{
       rates,battle:playBattle,ascend:confirmAscend,
       'confirm-ascend':()=>{const n=commitResources(G.ascend);closeModal();render();toast(`シーズン${state.season}へようこそ。継承印 +${n}`);sound('ssr');},
       export:()=>{save();const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='astral-crown-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},
-      import:()=>$('#import-file').click(),
+      import:()=>{if(!stopIfStale())$('#import-file').click();},
       reset:()=>modal(`<h2>セーブを初期化しますか？</h2><p>キャラ・凸・購入記録・継承印を含め、すべて失われます。必要なら先に書き出してください。</p><button class="danger wide" data-action="confirm-reset">すべて消去して最初から</button><button class="text-button" data-action="close">キャンセル</button>`),
-      'confirm-reset':()=>{state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
+      'confirm-reset':()=>{if(stopIfStale())return;state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
     };actions[b.dataset.action]?.();
   });
 });
@@ -354,7 +366,7 @@ $('#import-file').addEventListener('change',async e=>{
     if(file.size>1000000)throw Error('セーブファイルが大きすぎます');
     const imported=JSON.parse(await file.text());pendingImport=restorePendingBattle(imported,G.validateSave(imported));
     modal(`<h2>セーブを読み込みますか？</h2><p>シーズン${pendingImport.season} · ${fmt(pendingImport.pulls)}連 · ${pendingImport.rank}位のデータで、現在の進行を置き換えます。</p><button id="confirm-import" class="primary wide">このデータに置き換える</button><button class="text-button" data-action="close">キャンセル</button>`);
-    $('#confirm-import').onclick=()=>{state=restorePendingBattle(pendingImport,G.restore(pendingImport).state);save();closeModal();render();if(state.pendingBattle)resumeBattle();toast('セーブを読み込みました');};
+    $('#confirm-import').onclick=()=>{if(stopIfStale())return;state=restorePendingBattle(pendingImport,G.restore(pendingImport).state);save();closeModal();render();if(state.pendingBattle)resumeBattle();toast('セーブを読み込みました');};
   }catch(err){toast('読み込めません：'+err.message);}
 });
 $('#settings').onclick=()=>{if(!playing)settings();};
@@ -364,6 +376,8 @@ setInterval(()=>{
   if(++saveTicks%5===0)save();
 },1000);
 window.addEventListener('pagehide',save);
+window.addEventListener('storage',e=>{if(e.storageArea===localStorage&&!preview&&(e.key===key||e.key===null))stopIfStale();});
+window.addEventListener('pageshow',e=>{if(e.persisted)stopIfStale();});
 let playing=false;
 const stage=createStage($('#game-stage'),toast);
 $('#skip-playback').onclick=()=>{if(state.pendingBattle){fastBattle=true;stage.skip();if(!animating&&!battleError)pumpBattle();}else stage.skip();};
@@ -458,6 +472,7 @@ function playBattle(){
 }
 
 render();
+save(); // Claims the save, so a tab that was already open stops writing.
 if(state.pendingBattle)resumeBattle();
 else if(state.presentation){
   if(state.presentation.kind==='campaign')mission=state.presentation.result.mission;
