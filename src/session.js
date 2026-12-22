@@ -59,6 +59,39 @@ export function restoreBattleSave(raw,now=Date.now()){
   restored.state.presentation=raw.pendingBattle?null:receipt(raw);
   return restored;
 }
+export const BACKUP_PREFIX=SAVE_KEY+'-damaged-';
+// Opens the save at startup. Data that cannot be read is copied aside first; if
+// even that copy fails, `held` tells the caller to stop writing over the original.
+export function openSave(storage,now=Date.now()){
+  const boot={state:G.initialState(now),offline:0,recovered:false,battleDamaged:false,held:null};
+  let raw;
+  try{raw=storage.getItem(SAVE_KEY);}catch{boot.held={raw:null};return boot;}
+  if(!raw)return boot;
+  try{
+    const r=restoreBattleSave(G.migrateSave(JSON.parse(raw)),now);
+    boot.state=r.state;boot.offline=r.offline;boot.battleDamaged=!!r.battleDamaged;
+    if(!boot.battleDamaged)return boot;
+  }catch{boot.recovered=true;}
+  try{storage.setItem(BACKUP_PREFIX+(boot.battleDamaged?'battle-':'')+now,raw);}catch{boot.held={raw};}
+  return boot;
+}
+// Refuses every write to the main save until release() succeeds. Release needs the
+// original to be safe: exported by the player, or copied aside after all.
+export function holdSave(storage,held){
+  const write=storage.setItem;let raw=held.raw,exported=false;
+  const original=()=>{
+    if(raw===null)try{raw=storage.getItem(SAVE_KEY)??'';}catch{throw Error('保存領域を読めません。ブラウザの設定を確認して再読み込みしてください');}
+    return raw;
+  };
+  storage.setItem=(k,v)=>{if(k===SAVE_KEY)throw Error('元のセーブを守るため保存を止めています。設定から元のセーブを書き出してください');write(k,v);};
+  return {
+    original,exported(){exported=true;},
+    release(now=Date.now()){
+      if(original()&&!exported)try{write(BACKUP_PREFIX+now,raw);}catch{throw Error('先に設定から元のセーブを書き出してください');}
+      storage.setItem=write;
+    }
+  };
+}
 function saveCombat(storage,next,now){next.lastSeen=now;storage.setItem(SAVE_KEY,JSON.stringify(next));return next;}
 export function startPendingBattle(storage,state,mission=-1,now=Date.now()){
   if(state.pendingBattle)throw Error('Battle is already in progress');

@@ -310,8 +310,23 @@ export function claimMail(s) {
   if(s.mail)throw Error('受取済みです');
   s.mail=true;s.gems+=3000;
 }
-export function validateSave(raw) {
-  if(!raw||raw.version!==1)throw Error('未対応のセーブ形式です');
+// Save format changes go here: MIGRATIONS[n] turns a version n save into version n+1.
+// It receives a copy, so the caller's original data is never modified.
+export const SAVE_VERSION = 1;
+const MIGRATIONS = {};
+export function migrateSave(raw,target=SAVE_VERSION,steps=MIGRATIONS) {
+  const from=raw?.version;
+  if(!Number.isInteger(from)||from<1||from>target)throw Error('未対応のセーブ形式です');
+  if(from===target)return raw;
+  let save=structuredClone(raw);
+  for(let v=from;v<target;v++){
+    if(!steps[v])throw Error('未対応のセーブ形式です');
+    save={...steps[v](save),version:v+1};
+  }
+  return save;
+}
+export function validateSave(input) {
+  const raw=migrateSave(input);
   const s=initialState();
   for(const [key,max] of [['campaignCleared',MISSIONS.length],['campaignRuns',1e15],['campaignMedals',(1<<MISSIONS.length)-1]]){
     const value=raw[key]??0;

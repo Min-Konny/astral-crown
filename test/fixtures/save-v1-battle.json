@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "cash": 18000,
+  "gems": 3000,
+  "dust": 48470,
+  "facility": 0,
+  "rank": 71,
+  "bestRank": 48,
+  "season": 2,
+  "seals": 5,
+  "pity": 37,
+  "spent": 0,
+  "pulls": 3000,
+  "mail": true,
+  "lastSeen": 1794700800000,
+  "campaignCleared": 2,
+  "campaignRuns": 3,
+  "campaignMedals": 1,
+  "counts": {
+    "luna": 40,
+    "sol": 17,
+    "flora": 12,
+    "iris": 82,
+    "ash": 66,
+    "noel": 221,
+    "mira": 229,
+    "sage": 287,
+    "ranger": 261,
+    "smith": 275,
+    "guard": 497,
+    "scholar": 514,
+    "herbalist": 502
+  },
+  "levels": {
+    "luna": 1,
+    "sol": 1,
+    "flora": 1,
+    "iris": 6,
+    "ash": 1,
+    "noel": 9,
+    "mira": 1
+  },
+  "promotions": {
+    "luna": 2,
+    "sol": 2,
+    "flora": 2,
+    "iris": 3,
+    "ash": 3,
+    "noel": 4,
+    "mira": 4,
+    "sage": 4,
+    "ranger": 4,
+    "smith": 4,
+    "guard": 4,
+    "scholar": 4,
+    "herbalist": 4
+  },
+  "confirmedCounts": {
+    "luna": 40,
+    "sol": 17,
+    "flora": 12,
+    "iris": 82,
+    "ash": 66,
+    "noel": 221,
+    "mira": 229,
+    "sage": 287,
+    "ranger": 261,
+    "smith": 275,
+    "guard": 497,
+    "scholar": 514,
+    "herbalist": 502
+  },
+  "mastery": {
+    "luna": 0,
+    "sol": 0,
+    "flora": 0,
+    "iris": 0,
+    "ash": 0,
+    "noel": 1,
+    "mira": 0,
+    "sage": 0,
+    "ranger": 0,
+    "smith": 0,
+    "guard": 0,
+    "scholar": 0,
+    "herbalist": 0
+  },
+  "focus": {
+    "luna": "power",
+    "sol": "power",
+    "flora": "power",
+    "iris": "power",
+    "ash": "power",
+    "noel": "power",
+    "mira": "power",
+    "sage": "power",
+    "ranger": "power",
+    "smith": "power",
+    "guard": "guard",
+    "scholar": "power",
+    "herbalist": "power"
+  },
+  "team": [
+    "noel",
+    "iris",
+    "mira"
+  ],
+  "settings": {
+    "sound": false,
+    "quick": true,
+    "soft": false,
+    "skillMode": "manual"
+  },
+  "battleSerial": 1,
+  "pendingBattle": {
+    "id": 1,
+    "revision": 11,
+    "mission": -1,
+    "seed": {
+      "version": 1,
+      "cash": 18000,
+      "gems": 3000,
+      "dust": 48470,
+      "facility": 0,
+      "rank": 71,
+      "bestRank": 48,
+      "season": 2,
+      "seals": 5,
+      "pity": 37,
+      "spent": 0,
+      "pulls": 3000,
+      "mail": true,
+      "lastSeen": 1794700800000,
+      "campaignCleared": 2,
+      "campaignRuns": 3,
+      "campaignMedals": 1,
+      "counts": {
+        "luna": 40,
+        "sol": 17,
+        "flora": 12,
+        "iris": 82,
+        "ash": 66,
+        "noel": 221,
+        "mira": 229,
+        "sage": 287,
+        "ranger": 261,
+        "smith": 275,
+        "guard": 497,
+        "scholar": 514,
+        "herbalist": 502
+      },
+      "levels": {
+        "luna": 1,
+        "sol": 1,
+        "flora": 1,
+        "iris": 6,
+        "ash": 1,
+        "noel": 9,
+        "mira": 1
+      },
+      "promotions": {
+        "luna": 2,
+        "sol": 2,
+        "flora": 2,
+        "iris": 3,
+        "ash": 3,
+        "noel": 4,
+        "mira": 4,
+        "sage": 4,
+        "ranger": 4,
+        "smith": 4,
+        "guard": 4,
+        "scholar": 4,
+        "herbalist": 4
+      },
+      "confirmedCounts": {
+        "luna": 40,
+        "sol": 17,
+        "flora": 12,
+        "iris": 82,
+        "ash": 66,
+        "noel": 221,
+        "mira": 229,
+        "sage": 287,
+        "ranger": 261,
+        "smith": 275,
+        "guard": 497,
+        "scholar": 514,
+        "herbalist": 502
+      },
+      "mastery": {
+        "luna": 0,
+        "sol": 0,
+        "flora": 0,
+        "iris": 0,
+        "ash": 0,
+        "noel": 1,
+        "mira": 0,
+        "sage": 0,
+        "ranger": 0,
+        "smith": 0,
+        "guard": 0,
+        "scholar": 0,
+        "herbalist": 0
+      },
+      "focus": {
+        "luna": "power",
+        "sol": "power",
+        "flora": "power",
+        "iris": "power",
+        "ash": "power",
+        "noel": "power",
+        "mira": "power",
+        "sage": "power",
+        "ranger": "power",
+        "smith": "power",
+        "guard": "guard",
+        "scholar": "power",
+        "herbalist": "power"
+      },
+      "team": [
+        "noel",
+        "iris",
+        "mira"
+      ],
+      "settings": {
+        "sound": false,
+        "quick": true,
+        "soft": false,
+        "skillMode": "manual"
+      },
+      "battleSerial": 0
+    },
+    "actions": [
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      },
+      {
+        "mode": "manual"
+      }
+    ]
+  }
+}
