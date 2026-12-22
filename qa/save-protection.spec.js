@@ -64,11 +64,15 @@ for(const [name,make] of [['newer version',s=>JSON.stringify({...JSON.parse(s),v
     expect(await exported(page,'[data-backup]')).toBe(raw);
   });
 }
-test('a cancelled export never costs the only original',async({page})=>{
+test('a cancelled export never costs the only original',async({page,browser})=>{
   const raw=JSON.stringify({...JSON.parse(fixture('progress')),version:2});await open(page,raw,{full:true});
+  // A small file can finish before cancel() reaches it, so the browser itself refuses the download.
+  const target=await (await page.context().newCDPSession(page)).send('Target.getTargetInfo');
+  const control=await browser.newBrowserCDPSession();
+  await control.send('Browser.setDownloadBehavior',{behavior:'deny',browserContextId:target.targetInfo.browserContextId,eventsEnabled:true});
   await page.locator('#settings').click();
   const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-action="export-original"]').click()]);
-  await file.cancel();
+  expect(await file.failure()).toBe('canceled');
   await page.locator('[data-action="resume-save"]').click();await page.waitForTimeout(5600);expect(await stored(page)).toBe(raw);
   await page.locator('#modal-content [data-action="close"]').last().click();
   await page.locator('#settings').click();await page.locator('[data-action="reset"]').click();await page.locator('[data-action="confirm-reset"]').click();
