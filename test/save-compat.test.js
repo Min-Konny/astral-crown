@@ -42,16 +42,17 @@ for(const [name,raw] of unreadable){
     assert.equal(boot.held.raw,raw);
     const hold=holdSave(store,boot.held);
     assert.throws(()=>store.setItem(SAVE_KEY,'{}'),/元のセーブ/);
-    assert.throws(()=>hold.release(2000),/書き出して/);
+    assert.throws(()=>hold.release(2000),/書き出し、/);
     assert.equal(store.getItem(SAVE_KEY),raw);assert.equal(hold.original(),raw);
     full=false;hold.release(3000);
     assert.deepEqual(backups(store),[[BACKUP_PREFIX+3000,raw]]);
     store.setItem(SAVE_KEY,'{}');assert.equal(store.getItem(SAVE_KEY),'{}');
   });
 }
-test('exporting the original also allows saving to resume',()=>{
+test('reading the original for an export does not resume saving; only an explicit confirmation does',()=>{
   const raw=unreadable[0][1],store=memory(raw,{fail:k=>k!==SAVE_KEY}),hold=holdSave(store,openSave(store,1000).held);
-  hold.exported();hold.release(2000);store.setItem(SAVE_KEY,'{}');assert.equal(store.getItem(SAVE_KEY),'{}');
+  assert.equal(hold.original(),raw);assert.throws(()=>hold.release(2000),/書き出し、/);assert.equal(store.getItem(SAVE_KEY),raw);
+  hold.release(2000,true);store.setItem(SAVE_KEY,'{}');assert.equal(store.getItem(SAVE_KEY),'{}');
 });
 test('a damaged battle keeps the collection and protects the original when it cannot be copied',()=>{
   const saved=JSON.parse(read('battle'));saved.pendingBattle.seed.dust++;saved.pendingBattle.seed.counts.noel++;

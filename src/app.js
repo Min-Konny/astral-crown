@@ -12,13 +12,13 @@ const storage={getItem:k=>(preview?sessionStorage:localStorage).getItem(k),setIt
 const fmt=n=>Math.floor(n).toLocaleString('ja-JP'), pct=n=>(n*100).toFixed(2);
 let state=G.initialState(), page='home', banner='pickup', count=10, filter='all', packQuantity=1, timer, audio, saveFailed=false, restored=0, recovered=false,recoveredBattle=false;
 // While `hold` is set, nothing may write over the save that could not be opened or copied aside.
-let hold=null;
+let hold=null,exportStarted=false;
 {
   const boot=openSave(storage);
   state=boot.state;restored=boot.offline;recovered=boot.recovered;recoveredBattle=boot.battleDamaged;
   if(boot.held){hold=holdSave(storage,boot.held);saveFailed=true;}
 }
-function releaseHold(){if(hold){hold.release();hold=null;saveFailed=false;}}
+function releaseHold(confirmed=false){if(hold){hold.release(Date.now(),confirmed);hold=null;saveFailed=false;}}
 const backupKeys=()=>{try{return Object.keys(preview?sessionStorage:localStorage).filter(k=>k.startsWith(BACKUP_PREFIX)).sort();}catch{return [];}};
 function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function save(){
@@ -342,8 +342,15 @@ document.addEventListener('click',e=>{
       rates,battle:playBattle,ascend:confirmAscend,
       'confirm-ascend':()=>{const n=commitResources(G.ascend);closeModal();render();toast(`シーズン${state.season}へようこそ。継承印 +${n}`);sound('ssr');},
       export:()=>{save();download(JSON.stringify(state,null,2),'astral-crown-save.json');},
-      'export-original':()=>{download(hold.original(),'astral-crown-original-save.json');hold.exported();},
-      'resume-save':()=>{releaseHold();save();settings();toast('保存を再開しました');},
+      'export-original':()=>{download(hold.original(),'astral-crown-original-save.json');exportStarted=true;},
+      'resume-save':()=>{
+        try{releaseHold();}catch(e){
+          if(!exportStarted)throw e;
+          modal(`<h2>書き出したファイルを確かめましたか？</h2><p>保存を再開すると、このブラウザに残る元のセーブは上書きされます。ファイルが無ければ、元に戻せません。</p><button class="danger wide" data-action="confirm-resume">ファイルを確かめたので再開する</button><button class="text-button" data-action="close">まだ確かめていない</button>`);return;
+        }
+        save();settings();toast('保存を再開しました');
+      },
+      'confirm-resume':()=>{releaseHold(true);save();settings();toast('保存を再開しました');},
       import:()=>$('#import-file').click(),
       reset:()=>modal(`<h2>セーブを初期化しますか？</h2><p>キャラ・凸・購入記録・継承印を含め、すべて失われます。必要なら先に書き出してください。</p><button class="danger wide" data-action="confirm-reset">すべて消去して最初から</button><button class="text-button" data-action="close">キャンセル</button>`),
       'confirm-reset':()=>{releaseHold();state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
