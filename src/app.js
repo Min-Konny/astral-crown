@@ -2,7 +2,7 @@ import * as G from './game.js';
 import {icon,summonView,homeView,earnView,shopView,ascensionView,refreshEconomy} from './royal-ui.js';
 import {portraitHTML} from './character-art.js';
 import {createStage} from './scenes.js';
-import {SAVE_KEY,rankingContinuation,continueRanking,levelTransaction,resourceTransaction,transact,receipt,trainTransaction,patrolDestination,battleReadout,restoreBattleSave,restorePendingBattle,pendingCombat,pendingBattleToken,startPendingBattle,advancePendingBattle,changeBattleMode} from './session.js';
+import {SAVE_KEY,BACKUP_PREFIX,openSave,holdSave,rankingContinuation,continueRanking,levelTransaction,resourceTransaction,transact,receipt,trainTransaction,patrolDestination,battleReadout,restorePendingBattle,pendingCombat,pendingBattleToken,startPendingBattle,advancePendingBattle,changeBattleMode} from './session.js';
 const $=q=>document.querySelector(q), key=SAVE_KEY;
 document.querySelectorAll('nav [data-page]').forEach(b=>{b.querySelector('span').innerHTML='';b.querySelector('span').className='painted-nav-icon';b.querySelector('span').setAttribute('aria-hidden','true');});
 $('#settings').innerHTML=icon('gear');
@@ -11,13 +11,16 @@ const preview=new URLSearchParams(location.search).get('preview')==='1';
 const storage={getItem:k=>(preview?sessionStorage:localStorage).getItem(k),setItem:(k,v)=>(preview?sessionStorage:localStorage).setItem(k,v)};
 const fmt=n=>Math.floor(n).toLocaleString('ja-JP'), pct=n=>(n*100).toFixed(2);
 let state=G.initialState(), page='home', banner='pickup', count=10, filter='all', packQuantity=1, timer, audio, saveFailed=false, restored=0, recovered=false,recoveredBattle=false;
-try{
-  const raw=storage.getItem(key);
-  if(raw){
-    try{const parsed=JSON.parse(raw),r=restoreBattleSave(parsed);state=r.state;restored=r.offline;if(r.battleDamaged){recoveredBattle=true;try{storage.setItem(key+'-damaged-battle-'+Date.now(),raw);}catch{saveFailed=true;}}}
-    catch{storage.setItem(key+'-damaged-'+Date.now(),raw);recovered=true;}
-  }
-}catch{saveFailed=true;}
+// While `hold` is set, nothing may write over the save that could not be opened or copied aside.
+let hold=null,exportStarted=false;
+{
+  const boot=openSave(storage);
+  state=boot.state;restored=boot.offline;recovered=boot.recovered;recoveredBattle=boot.battleDamaged;
+  if(boot.held){hold=holdSave(storage,boot.held);saveFailed=true;}
+}
+function releaseHold(confirmed=false){if(hold){hold.release(Date.now(),confirmed);hold=null;saveFailed=false;}}
+const backupKeys=()=>{try{return Object.keys(preview?sessionStorage:localStorage).filter(k=>k.startsWith(BACKUP_PREFIX)).sort();}catch{return [];}};
+function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function save(){
   state.lastSeen=Date.now();
   try{storage.setItem(key,JSON.stringify(state));$('#save-status').textContent='✓ このブラウザに保存済み';}
@@ -252,7 +255,7 @@ function summonResult(r){
   modal(`<div class="result"><div class="eyebrow">${ssrs.length?'A NEW LEGEND IS BORN':'EVERY ENCOUNTER MATTERS'}</div><h2>${ssrs.length?'星々が、あなたに応えた。':'出会いは、確かな力に。'}</h2><p>${fmt(r.n)}連召喚の結果</p><div class="rarity-totals">${Object.entries(r.rarities).map(([rarity,n])=>`<div><span style="color:${G.RARITIES[rarity].color}">${rarity}</span><strong>${fmt(n)}</strong></div>`).join('')}</div>${pullCards(r)}<details class="result-breakdown"><summary>キャラ別の獲得数と強化を確認</summary><div class="collected-results">${Object.entries(r.counts).map(([id,n])=>{const c=G.byId(id),stage=G.promotionStage(state,id),next=G.PROMOTION_THRESHOLDS[stage],ready=G.promotion(state.counts[id]).stage>stage;return `<button data-training="${id}"><b>${c.name} ×${fmt(n)}</b><span>所持 ${fmt(state.counts[id])}枚 / ${next?`次の条件 ${fmt(next)}枚`:'最大段階'}</span><strong>${ready?'強化可能':next?`あと${fmt(next-state.counts[id])}枚`:'強化済み'}</strong><span>コレクションで見る →</span></button>`;}).join('')}</div></details>${summonTraining()}${ssrs.length?`<div class="ssr-results">${ssrs.map(([id,n])=>{const c=G.byId(id);return `<div>${crest(c)}<span class="gold">SSR</span><h3>${c.name}</h3><strong>×${fmt(n)}</strong></div>`;}).join('')}</div>`:''}<div class="legacy-gain"><span>継承による全体攻撃ボーナス</span><strong>+${pct(r.before)}% <small>→</small> +${pct(r.after)}%</strong><p>入手だけでは強化されません。コレクションで手動昇格 · 育成素材 +${fmt(r.n*8)}</p></div><button class="primary wide" data-action="summon">もう一度 ${fmt(count)}連 · ✧ ${fmt(count*300)}</button><button class="text-button" data-action="close">結果を閉じる</button></div>`,'result-modal');
 }
 function settings(){
-  modal(`<span class="eyebrow">PREFERENCES</span><h2>設定とセーブ</h2><div class="settings-list">${[['sound','効果音','短い合成音で演出を彩ります'],['quick','演出を短縮','ガチャと戦闘の結果をすぐ表示'],['soft','発光・動きを抑える','光の演出とアニメーションを軽減']].map(([id,label,note])=>`<label><div>${label}<small>${note}</small></div><input type="checkbox" data-setting="${id}" ${state.settings[id]?'checked':''}></label>`).join('')}</div><p>このブラウザに自動保存します。別端末へ移す場合は書き出してください。同時に複数のタブで遊ぶと保存が競合するため、1つのタブでご利用ください。</p><div class="button-row"><button data-action="export">セーブを書き出す</button><button data-action="import">セーブを読み込む</button></div><button class="danger text-button" data-action="reset">セーブを初期化する</button><p class="muted">試作版 · 実際のお金を使う機能はありません</p>`);
+  modal(`<span class="eyebrow">PREFERENCES</span><h2>設定とセーブ</h2><div class="settings-list">${[['sound','効果音','短い合成音で演出を彩ります'],['quick','演出を短縮','ガチャと戦闘の結果をすぐ表示'],['soft','発光・動きを抑える','光の演出とアニメーションを軽減']].map(([id,label,note])=>`<label><div>${label}<small>${note}</small></div><input type="checkbox" data-setting="${id}" ${state.settings[id]?'checked':''}></label>`).join('')}</div><p>このブラウザに自動保存します。別端末へ移す場合は書き出してください。同時に複数のタブで遊ぶと保存が競合するため、1つのタブでご利用ください。</p>${hold?'<p>前回のセーブを開けず、控えも作れませんでした。元のデータを残すため、自動保存を止めています。書き出したファイルを確かめてから保存を再開してください。</p><p class="button-row"><button data-action="export-original">元のセーブを書き出す</button><button data-action="resume-save">保存を再開する</button></p>':''}${backupKeys().map(k=>`<p class="button-row"><button data-backup="${k}">退避したセーブを書き出す（${new Date(Number(k.split('-').pop())).toLocaleString('ja-JP')}）</button></p>`).join('')}<div class="button-row"><button data-action="export">セーブを書き出す</button><button data-action="import">セーブを読み込む</button></div><button class="danger text-button" data-action="reset">セーブを初期化する</button><p class="muted">試作版 · 実際のお金を使う機能はありません</p>`);
 }
 function rates(){
   modal(`<span class="eyebrow">SUMMON DETAILS</span><h2>提供割合と天井</h2><div class="receipt">${Object.entries(G.RARITIES).map(([r,d])=>`<div><span style="color:${d.color}">${r}</span><strong>${Number((d.rate*100).toFixed(4))}%</strong></div>`).join('')}</div><p>ピックアップではSSR抽選時、リュネ50%、レオニス25%、フィオレ25%。常設は各SSR均等です。他レアは同レア内で均等です。</p><p>100連以内にSSR確定。SSRが出るとカウンターをリセット。天井はバナー共通です。10連SR保証はありません。1,000連・10,000連も1回ずつ同じ確率と天井で抽選します。</p><p>天井分を除く基本排出率です。キャラは自動で重なり、上限後も枚数と育成素材は獲得します。</p>`);
@@ -317,6 +320,7 @@ document.addEventListener('click',e=>{
       $(`[data-quantity="${packQuantity}"]`)?.focus({preventScroll:true});
       return;
     }
+    if(b.dataset.backup){const text=backupKeys().includes(b.dataset.backup)&&storage.getItem(b.dataset.backup);if(text)download(text,b.dataset.backup+'.json');return;}
     if(b.dataset.pack){checkout(b.dataset.pack);return;}
     if(b.dataset.confirmPack){purchase(b.dataset.confirmPack);return;}
     if(b.hasAttribute('data-go-summon')){closeModal();page='summon';render();return;}
@@ -337,10 +341,19 @@ document.addEventListener('click',e=>{
       summon:playSummon,
       rates,battle:playBattle,ascend:confirmAscend,
       'confirm-ascend':()=>{const n=commitResources(G.ascend);closeModal();render();toast(`シーズン${state.season}へようこそ。継承印 +${n}`);sound('ssr');},
-      export:()=>{save();const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='astral-crown-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},
+      export:()=>{save();download(JSON.stringify(state,null,2),'astral-crown-save.json');},
+      'export-original':()=>{download(hold.original(),'astral-crown-original-save.json');exportStarted=true;},
+      'resume-save':()=>{
+        try{releaseHold();}catch(e){
+          if(!exportStarted)throw e;
+          modal(`<h2>ファイルの確認</h2><p>書き出したファイルがあることを確かめましたか？ 保存を再開すると、このブラウザに残る元のセーブは上書きされ、ファイルが無ければ元に戻せません。</p><p class="button-row"><button data-action="confirm-resume">確かめたので再開</button><button data-action="close">まだ確かめていない</button></p>`);return;
+        }
+        save();settings();toast('保存を再開しました');
+      },
+      'confirm-resume':()=>{releaseHold(true);save();settings();toast('保存を再開しました');},
       import:()=>$('#import-file').click(),
       reset:()=>modal(`<h2>セーブを初期化しますか？</h2><p>キャラ・凸・購入記録・継承印を含め、すべて失われます。必要なら先に書き出してください。</p><button class="danger wide" data-action="confirm-reset">すべて消去して最初から</button><button class="text-button" data-action="close">キャンセル</button>`),
-      'confirm-reset':()=>{state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
+      'confirm-reset':()=>{releaseHold();state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
     };actions[b.dataset.action]?.();
   });
 });
@@ -352,9 +365,9 @@ $('#import-file').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   try{
     if(file.size>1000000)throw Error('セーブファイルが大きすぎます');
-    const imported=JSON.parse(await file.text());pendingImport=restorePendingBattle(imported,G.validateSave(imported));
+    const imported=G.migrateSave(JSON.parse(await file.text()));pendingImport=restorePendingBattle(imported,G.validateSave(imported));
     modal(`<h2>セーブを読み込みますか？</h2><p>シーズン${pendingImport.season} · ${fmt(pendingImport.pulls)}連 · ${pendingImport.rank}位のデータで、現在の進行を置き換えます。</p><button id="confirm-import" class="primary wide">このデータに置き換える</button><button class="text-button" data-action="close">キャンセル</button>`);
-    $('#confirm-import').onclick=()=>{state=restorePendingBattle(pendingImport,G.restore(pendingImport).state);save();closeModal();render();if(state.pendingBattle)resumeBattle();toast('セーブを読み込みました');};
+    $('#confirm-import').onclick=()=>{try{releaseHold();}catch(err){toast(err.message);return;}state=restorePendingBattle(pendingImport,G.restore(pendingImport).state);save();closeModal();render();if(state.pendingBattle)resumeBattle();toast('セーブを読み込みました');};
   }catch(err){toast('読み込めません：'+err.message);}
 });
 $('#settings').onclick=()=>{if(!playing)settings();};
@@ -465,7 +478,8 @@ else if(state.presentation){
   if(state.presentation.kind==='promotion'){page='collection';render();promotionResult(state.presentation.result,true);}
   else if(state.presentation.kind==='summon')summonResult(state.presentation.result);else battleResult(state.presentation.result);
 }
-if(recoveredBattle)toast('途中の戦闘記録を復元できませんでした。所持品と育成は維持し、戦闘前に戻しました。');
-else if(recovered)toast('破損したセーブを退避し、初期状態で開始しました');
+if(hold)toast('元のセーブを守るため、自動保存を止めています。設定から元のセーブを書き出してください');
+else if(recoveredBattle)toast('途中の戦闘記録を復元できませんでした。所持品と育成は維持し、戦闘前に戻しました。');
+else if(recovered)toast('セーブを開けませんでした。元のデータは退避済みで、設定から書き出せます。初期状態で開始しました');
 else if(saveFailed)toast('自動保存が利用できません。設定から書き出してください');
 else if(restored>1000)toast(`おかえりなさい。放置収入 +¥${fmt(restored)}`);
