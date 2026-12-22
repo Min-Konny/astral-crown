@@ -123,7 +123,8 @@ test('短いスマホでも主要ボタンが押せ、召喚の価格は10px以�
     await page.setViewportSize({width,height});
     await game.openPage('home');expect(await reachable('.home-economy button')).toBe(true);
     await game.openPage('summon');expect(await reachable('[data-action="summon"]')).toBe(true);
-    const prices=await page.locator('.pull-options button em').evaluateAll(all=>all.map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return {size:parseFloat(getComputedStyle(e).fontSize),fits:t.left>=b.left+2&&t.right<=b.right-2};}));
-    expect(prices).toHaveLength(4);for(const p of prices){expect(p.size).toBeGreaterThanOrEqual(10);expect(p.fits).toBe(true);}
+    // The frame slants inwards at both ends, so text needs half a cap of clearance, not just the box.
+    const texts=await page.locator('.pull-options button').evaluateAll(all=>all.flatMap(b=>[...b.querySelectorAll('b,em')].map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),box=b.getBoundingClientRect(),slant=parseFloat(getComputedStyle(b).getPropertyValue('--cap'))/2;return {price:e.tagName==='EM',size:parseFloat(getComputedStyle(e).fontSize),room:Math.min(t.left-box.left,box.right-t.right)-slant};})));
+    expect(texts).toHaveLength(8);for(const t of texts){expect(t.room).toBeGreaterThanOrEqual(0);if(t.price)expect(t.size).toBeGreaterThanOrEqual(10);}
   }
 });

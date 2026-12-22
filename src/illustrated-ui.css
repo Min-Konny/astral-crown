@@ -490,7 +490,7 @@ body.soft[data-page=summon] .astral-summon button:is(:hover,:active),body.quick[
   body.royal[data-page=summon] .astral-summon .hero-rarity b{font-size:24px}
   body.royal[data-page=summon] .astral-summon .summon-description p{font-size:12px}
   body.royal[data-page=summon] .astral-summon .summon-dock .pull-options button{min-height:44px;padding:3px 2px}
-  body.royal[data-page=summon] .astral-summon .pull-options button b,body.royal[data-page=summon] .astral-summon .pull-options button[data-count="10000"] b{font-size:13px}
+  body.royal[data-page=summon] .astral-summon .pull-options button b,body.royal[data-page=summon] .astral-summon .pull-options button[data-count="10000"] b{font-size:12px}
   body.royal[data-page=summon] .astral-summon .summon-dock>.summon-confirm{width:min(100%,250px);padding:21px 24px 12px}
   body.royal[data-page=summon] .astral-summon .summon-dock>.summon-confirm>span{font-size:21px}
   body.royal[data-page=summon] .astral-summon .summon-dock>.summon-confirm>small{font-size:11px}
@@ -1046,7 +1046,7 @@ body.royal[data-page=summon] .summon-footnotes button{--cap:20px}
   body.royal[data-page] .sidebar{--cap:33px}
   body.royal[data-page] #settings{--cap:16px}
   body.royal[data-page=summon] .pity-jewel{--cap:21px}
-  body.royal[data-page=summon] .pull-options button{--cap:19px}
+  body.royal[data-page=summon] .pull-options button{--cap:12px}
   body.royal[data-page=summon] .summon-footnotes button{--cap:17px}
 }
 /* Short phones (#19). The mobile layouts stack their controls from the bottom of a fixed
@@ -1086,6 +1086,12 @@ body.royal[data-page=summon] .summon-footnotes button{--cap:20px}
   body.royal[data-page=summon] .astral-summon .chapter-top>span{visibility:hidden}
   body.royal[data-page] #settings,body.royal[data-page=summon] .astral-summon .summon-footnotes button{position:relative}
   body.royal[data-page] #settings::after,body.royal[data-page=summon] .astral-summon .summon-footnotes button::after{content:'';position:absolute;inset:-5px}
+}
+/* Slim caps keep the longest price clear of the slanted frame on the narrowest phones. */
+@media(max-width:360px){
+  body.royal[data-page=summon] .pull-options button{--cap:8px}
+  body.royal[data-page=summon] .astral-summon .pull-options{gap:3px}
+  body.royal[data-page=summon] .astral-summon .pull-options button em{letter-spacing:-.3px;white-space:nowrap}
 }
 @media(min-width:361px) and (max-width:650px){
   body.royal[data-page=summon] .astral-summon.is-standard .summon-description h2{font-size:clamp(22px,7.4vw,30px);white-space:nowrap}
