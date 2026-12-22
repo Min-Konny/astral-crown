@@ -123,7 +123,7 @@ test('短いスマホでも主要ボタンが押せ、召喚の価格は10px以�
     await page.setViewportSize({width,height});
     await game.openPage('home');expect(await reachable('.home-economy button')).toBe(true);
     await game.openPage('summon');expect(await reachable('[data-action="summon"]')).toBe(true);
-    const prices=await page.locator('.pull-options button em').evaluateAll(all=>all.map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return {size:parseFloat(getComputedStyle(e).fontSize),lines:r.getClientRects().length,fits:t.left>=b.left+2&&t.right<=b.right-2};}));
+    const prices=await page.locator('.pull-options button em').evaluateAll(all=>all.map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return {size:parseFloat(getComputedStyle(e).fontSize),fits:t.left>=b.left+2&&t.right<=b.right-2};}));
     expect(prices).toHaveLength(4);for(const p of prices){expect(p.size).toBeGreaterThanOrEqual(10);expect(p.fits).toBe(true);}
   }
 });
