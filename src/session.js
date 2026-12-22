@@ -91,18 +91,19 @@ export function openSave(storage,now=Date.now()){
   return boot;
 }
 // Refuses every write to the main save until release() succeeds. Release needs the
-// original to be safe: exported by the player, or copied aside after all.
+// original to be safe: copied aside after all, or confirmed by the player. Starting a
+// download proves nothing, because the page is never told whether the file was saved.
 export function holdSave(storage,held){
-  const write=storage.setItem;let raw=held.raw,exported=false;
+  const write=storage.setItem;let raw=held.raw;
   const original=()=>{
     if(raw===null)try{raw=storage.getItem(SAVE_KEY)??'';}catch{throw Error('保存領域を読めません。ブラウザの設定を確認して再読み込みしてください');}
     return raw;
   };
   storage.setItem=(k,v)=>{if(k===SAVE_KEY)throw Error('元のセーブを守るため保存を止めています。設定から元のセーブを書き出してください');write(k,v);};
   return {
-    original,exported(){exported=true;},
-    release(now=Date.now()){
-      if(original()&&!exported)try{write(BACKUP_PREFIX+now,raw);}catch{throw Error('先に設定から元のセーブを書き出してください');}
+    original,
+    release(now=Date.now(),confirmed=false){
+      if(original()&&!confirmed)try{write(BACKUP_PREFIX+now,raw);}catch{throw Error('先に設定から元のセーブを書き出し、保存を再開してください');}
       storage.setItem=write;
     }
   };
