@@ -114,3 +114,16 @@ test('狭い幅から広げても背景がビューポートに追従する',asy
   }
   expect(game.errors).toEqual([]);
 });
+
+test('短いスマホでも主要ボタンが押せ、召喚の価格は10px以上で枠に収まる',async({page},info)=>{
+  test.skip(info.project.name!=='mobile','スマホの短い画面だけを確認する');
+  const game=new AstralPage(page);await game.moveToPage(data);
+  const reachable=selector=>page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+  for(const [width,height] of [[320,640],[360,640],[375,667]]){
+    await page.setViewportSize({width,height});
+    await game.openPage('home');expect(await reachable('.home-economy button')).toBe(true);
+    await game.openPage('summon');expect(await reachable('[data-action="summon"]')).toBe(true);
+    const prices=await page.locator('.pull-options button em').evaluateAll(all=>all.map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return {size:parseFloat(getComputedStyle(e).fontSize),lines:r.getClientRects().length,fits:t.left>=b.left+2&&t.right<=b.right-2};}));
+    expect(prices).toHaveLength(4);for(const p of prices){expect(p.size).toBeGreaterThanOrEqual(10);expect(p.fits).toBe(true);}
+  }
+});
