@@ -25,7 +25,7 @@ async function open(page,raw,{full=false}={}){
     Storage.prototype.setItem=function(name,value){if(this===localStorage&&name!==k)throw Error('quota');return write.call(this,name,value);};
   },KEY);
   await page.goto('http://astral.test/');
-  await page.locator('nav [aria-current="page"]').waitFor();
+  await page.locator('nav [aria-current="page"]').waitFor({state:'attached'}); // Hidden while a battle is on screen.
 }
 const stored=page=>page.evaluate(k=>localStorage.getItem(k),KEY);
 const exported=async(page,selector)=>{
