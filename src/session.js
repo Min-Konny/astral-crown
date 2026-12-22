@@ -15,6 +15,21 @@ export function patrolDestination(state,from,action,run=state.campaignRuns??0){
   return null;
 }
 export const SAVE_KEY = 'astral-crown-save-v1';
+// Every page remembers the save it last read or wrote. If the stored text differs,
+// another tab has moved on, so this one must stop instead of rolling it back.
+export function latestTabOnly(storage){
+  let known=null,stale=false;
+  const changed=()=>stale||=storage.getItem(SAVE_KEY)!==known;
+  return {
+    changed,
+    getItem(k){const v=storage.getItem(k);if(k===SAVE_KEY&&!stale)known=v;return v;},
+    setItem(k,v){
+      if(k!==SAVE_KEY)return storage.setItem(k,v);
+      if(changed())throw Error('別のタブで進んだため、このタブの保存を止めました。再読み込みすると最新の状態から続けられます');
+      storage.setItem(k,v);known=v;
+    }
+  };
+}
 export function rankingContinuation(state,token=`${state.battleSerial??0}:${state.rank}`){
   const r=state.presentation?.kind==='battle'?state.presentation.result:null;
   if(state.pendingBattle||!r||r.rank!==state.rank||token!==`${state.battleSerial??0}:${state.rank}`||(r.win&&state.rank===1))return null;
