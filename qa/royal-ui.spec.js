@@ -119,10 +119,12 @@ test('短いスマホでも主要ボタンが押せ、召喚の価格は10px以�
   test.skip(info.project.name!=='mobile','スマホの短い画面だけを確認する');
   const game=new AstralPage(page);await game.moveToPage(data);
   const reachable=selector=>page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+  const missed=selector=>page.locator(selector).evaluateAll(all=>all.flatMap(e=>{const r=e.getBoundingClientRect(),w=Math.max(44,r.width),h=Math.max(44,r.height),x=Math.min(r.x+(r.width-w)/2,innerWidth-w),y=r.y+(r.height-h)/2;return [[w/2,1],[w/2,h-1],[1,h/2],[w-1,h/2]].filter(([a,b])=>!e.contains(document.elementFromPoint(x+a,y+b))).map(at=>`${e.id||e.textContent} ${at}`);}));
   for(const [width,height] of [[320,640],[360,640],[375,667]]){
     await page.setViewportSize({width,height});
     await game.openPage('home');expect(await reachable('.home-economy button')).toBe(true);
     await game.openPage('summon');expect(await reachable('[data-action="summon"]')).toBe(true);
+    expect(await missed('#settings,.summon-footnotes button')).toEqual([]);
     // The frame slants inwards at both ends, so text needs half a cap of clearance, not just the box.
     const texts=await page.locator('.pull-options button').evaluateAll(all=>all.flatMap(b=>[...b.querySelectorAll('b,em')].map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),box=b.getBoundingClientRect(),slant=parseFloat(getComputedStyle(b).getPropertyValue('--cap'))/2;return {price:e.tagName==='EM',size:parseFloat(getComputedStyle(e).fontSize),room:Math.min(t.left-box.left,box.right-t.right)-slant};})));
     expect(texts).toHaveLength(8);for(const t of texts){expect(t.room).toBeGreaterThanOrEqual(0);if(t.price)expect(t.size).toBeGreaterThanOrEqual(10);}
