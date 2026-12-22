@@ -354,11 +354,6 @@ document.addEventListener('click',e=>{
       rates,battle:playBattle,ascend:confirmAscend,
       'confirm-ascend':()=>{const n=commitResources(G.ascend);closeModal();render();toast(`シーズン${state.season}へようこそ。継承印 +${n}`);sound('ssr');},
       export:()=>{save();download(JSON.stringify(state,null,2),'astral-crown-save.json');},
-<<<<<<< HEAD
-      'export-original':()=>{download(hold.original(),'astral-crown-original-save.json');hold.exported();},
-      'resume-save':()=>{releaseHold();save();settings();toast('保存を再開しました');},
-      import:()=>{if(!stopIfStale())$('#import-file').click();},
-=======
       'export-original':()=>{download(hold.original(),'astral-crown-original-save.json');exportStarted=true;},
       'resume-save':()=>{
         try{releaseHold();}catch(e){
@@ -368,8 +363,7 @@ document.addEventListener('click',e=>{
         save();settings();toast('保存を再開しました');
       },
       'confirm-resume':()=>{releaseHold(true);save();settings();toast('保存を再開しました');},
-      import:()=>$('#import-file').click(),
->>>>>>> claude/save-protection-37
+      import:()=>{if(!stopIfStale())$('#import-file').click();},
       reset:()=>modal(`<h2>セーブを初期化しますか？</h2><p>キャラ・凸・購入記録・継承印を含め、すべて失われます。必要なら先に書き出してください。</p><button class="danger wide" data-action="confirm-reset">すべて消去して最初から</button><button class="text-button" data-action="close">キャンセル</button>`),
       'confirm-reset':()=>{if(stopIfStale())return;releaseHold();state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
     };actions[b.dataset.action]?.();
