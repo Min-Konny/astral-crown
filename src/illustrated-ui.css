@@ -674,7 +674,7 @@ body.soft[data-page=collection] #main .astral-collection .card-frame,body.quick[
 @media(max-width:650px){
   body.royal[data-page=collection] #main .astral-collection .collection-title{gap:10px;padding:7px 18px 7px 8px;margin-bottom:12px}
   body.royal[data-page=collection] #main .astral-collection .title-crest{width:40px;height:40px;font-size:22px}
-  body.royal[data-page=collection] #main .astral-collection .collection-title .eyebrow{font-size:8px;letter-spacing:.2em}
+  body.royal[data-page=collection] #main .astral-collection .collection-title .eyebrow{font-size:10px;letter-spacing:.2em}
   body.royal[data-page=collection] #main .astral-collection .collection-title h1{font-size:24px;letter-spacing:.1em}
   body.royal[data-page=collection] #main .astral-collection .collection-title .tag{font-size:10px;padding:3px 8px}
   body.royal[data-page=collection] #main .astral-collection .section-title h2{font-size:15px}
@@ -683,11 +683,11 @@ body.soft[data-page=collection] #main .astral-collection .card-frame,body.quick[
   body.royal[data-page=collection] #main .astral-collection .slot-label{min-width:0;width:100%;padding:1px 2px;font-size:11px;letter-spacing:.08em}
   body.royal[data-page=collection] #main .astral-collection .party .card-rarity{font-size:14px;top:4px;left:5px}
   body.royal[data-page=collection] #main .astral-collection .card-name{padding:18px 5px 5px;column-gap:4px}
-  body.royal[data-page=collection] #main .astral-collection .element-mark{width:17px;height:17px;font-size:9px;border-width:1px}
+  body.royal[data-page=collection] #main .astral-collection .element-mark{width:17px;height:17px;font-size:10px;border-width:1px}
   body.royal[data-page=collection] #main .astral-collection .party .card-name b,body.royal[data-page=collection] #main .astral-collection .card-name b{font-size:12px;letter-spacing:0}
   body.royal[data-page=collection] #main .astral-collection .party .card-name small,body.royal[data-page=collection] #main .astral-collection .card-name small{font-size:10px}
   body.royal[data-page=collection] #main .astral-collection .card-rarity{font-size:15px;top:4px;left:5px}
-  body.royal[data-page=collection] #main .astral-collection .card-flag{right:3px;top:4px;padding:0 5px 1px;font-size:9px}
+  body.royal[data-page=collection] #main .astral-collection .card-flag{right:3px;top:4px;padding:0 5px 1px}
   body.royal[data-page=collection] #main .astral-collection .team-flag+.grow-flag{top:23px}
   body.royal[data-page=collection] #main .astral-collection .party .team-flag+.grow-flag{top:4px}
   body.royal[data-page=collection] #main .astral-collection button.party-empty{font-size:24px;padding:4px}
@@ -720,12 +720,10 @@ body.soft[data-page=collection] #main .astral-collection .card-frame,body.quick[
   body.royal[data-page=collection] #main .astral-collection .collection-title h1{font-size:21px}
   body.royal[data-page=collection] #main .astral-collection .collection-title .eyebrow{display:none}
   body.royal[data-page=collection] #main .astral-collection .collection-title{flex-wrap:wrap;row-gap:4px}
-  body.royal[data-page=collection] #main .astral-collection .collection-title .tag{font-size:9px}
   body.royal[data-page=collection] #main .astral-collection .party .card-name b,body.royal[data-page=collection] #main .astral-collection .card-name b{font-size:11px}
-  body.royal[data-page=collection] #main .astral-collection .card-name small{font-size:9px}
   body.royal[data-page=collection] #main .astral-collection .element-mark{display:none}
   body.royal[data-page=collection] #main .astral-collection .card-name{grid-template-columns:minmax(0,1fr)}
-  body.royal[data-page=collection] #main .astral-collection .card-flag{font-size:8px;padding:0 4px}
+  body.royal[data-page=collection] #main .astral-collection .card-flag{padding:0 4px}
   body.royal[data-page=collection] #main .astral-collection .team-flag+.grow-flag{top:21px}
   body.royal[data-page=collection] #main .astral-collection .showcase-info{margin-left:40%;padding:14px 10px 14px 8px}
   body.royal[data-page=collection] #main .astral-collection .showcase-art{right:54%}
@@ -832,7 +830,7 @@ body.royal[data-page=collection] #main .astral-collection .roster .collection-po
 }
 @media(max-width:650px){
   body.royal[data-page=collection] #main .astral-collection .party .team-flag+.grow-flag{top:auto;bottom:4px;right:3px}
-  body.royal[data-page=collection] #main .astral-collection .party .card-name{padding-bottom:17px}
+  body.royal[data-page=collection] #main .astral-collection .party .card-name{padding-bottom:24px}
 }
 
 @media(min-width:1101px) and (max-height:800px){
@@ -993,7 +991,7 @@ body.royal[data-page=shop] .exchange-titles[open]>.spending-titles{max-height:20
   body.royal[data-page=shop] .exchange-shop button.exchange-buy>span{font-size:clamp(16px,5vw,21px)}
   body.royal[data-page=shop] .exchange-coin{width:20px;height:20px}
   body.royal[data-page=shop] .exchange-coin::before{font-size:10px;line-height:20px}
-  body.royal[data-page=shop] .exchange-unit{font-size:9px;margin-top:4px}
+  body.royal[data-page=shop] .exchange-unit{margin-top:4px}
   body.royal[data-page=shop] .exchange-supporter{margin:30px 6px 0;padding:28px 16px 8px}
   body.royal[data-page=shop] .exchange-spent strong{font-size:24px}
 }
@@ -1073,7 +1071,7 @@ body.royal[data-page=summon] .summon-footnotes button{--cap:20px}
 }
 /* Phone legibility and touch targets (#28): no label below 10px, and every control answers on at least 44px without changing its art. */
 @media(max-width:650px){
-  body.royal[data-page] .wallet small{font-size:10px}
+  body.royal[data-page] :is(.wallet small,footer,.page-heading .tag,:is(.page-heading,.investment-panel) .eyebrow,.arena-ui .chapter>span){font-size:10px}
   body.royal[data-page=home] .festival-home .home-tools .home-medal small,
   body.royal[data-page=home] .festival-home .home-banner .banner-ribbon,
   body.royal[data-page=home] .festival-home .character-line>span,
