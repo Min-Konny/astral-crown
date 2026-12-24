@@ -21,12 +21,15 @@ let hold=null,exportStarted=false;
 function releaseHold(confirmed=false){if(hold){hold.release(Date.now(),confirmed);hold=null;saveFailed=false;}}
 const backupKeys=()=>{try{return Object.keys(preview?sessionStorage:localStorage).filter(k=>k.startsWith(BACKUP_PREFIX)).sort();}catch{return [];}};
 function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+// Returns whether the state really reached storage, so callers never announce a save that failed.
 function save(){
-  if(stopIfStale())return;
+  if(stopIfStale())return false;
   state.lastSeen=Date.now();
-  try{storage.setItem(key,JSON.stringify(state));$('#save-status').textContent='✓ このブラウザに保存済み';}
-  catch{if(!saveFailed)toast('保存できません。設定からセーブを書き出してください');saveFailed=true;$('#save-status').textContent='保存不可 · 書き出してください';}
+  try{storage.setItem(key,JSON.stringify(state));$('#save-status').textContent='✓ このブラウザに保存済み';return true;}
+  catch{if(!saveFailed)toast('保存できません。設定からセーブを書き出してください');saveFailed=true;$('#save-status').textContent='保存不可 · 書き出してください';return false;}
 }
+const announce=(saved,done)=>toast(saved?done:stopped?'別のタブで進んだため、保存していません。再読み込みしてください':'保存できていません。閉じる前に、設定から書き出してください');
+function resumeSaving(confirmed){if(stopIfStale()){announce(false);return;}releaseHold(confirmed);const saved=save();settings();announce(saved,'保存を再開しました');}
 // The most recently opened tab owns the save; older tabs stop and ask for a reload.
 let stopped=false;
 function stopIfStale(){
@@ -356,16 +359,15 @@ document.addEventListener('click',e=>{
       export:()=>{save();download(JSON.stringify(state,null,2),'astral-crown-save.json');},
       'export-original':()=>{download(hold.original(),'astral-crown-original-save.json');exportStarted=true;},
       'resume-save':()=>{
-        try{releaseHold();}catch(e){
+        try{resumeSaving();}catch(e){
           if(!exportStarted)throw e;
-          modal(`<h2>ファイルの確認</h2><p>書き出したファイルがあることを確かめましたか？ 保存を再開すると、このブラウザに残る元のセーブは上書きされ、ファイルが無ければ元に戻せません。</p><p class="button-row"><button data-action="confirm-resume">確かめたので再開</button><button data-action="close">まだ確かめていない</button></p>`);return;
+          modal(`<h2>ファイルの確認</h2><p>書き出したファイルがあることを確かめましたか？ 保存を再開すると、このブラウザに残る元のセーブは上書きされ、ファイルが無ければ元に戻せません。</p><p class="button-row"><button data-action="confirm-resume">確かめたので再開</button><button data-action="close">まだ確かめていない</button></p>`);
         }
-        save();settings();toast('保存を再開しました');
       },
-      'confirm-resume':()=>{releaseHold(true);save();settings();toast('保存を再開しました');},
-      import:()=>{if(!stopIfStale())$('#import-file').click();},
+      'confirm-resume':()=>resumeSaving(true),
+      import:()=>{if(stopIfStale())announce(false);else $('#import-file').click();},
       reset:()=>modal(`<h2>セーブを初期化しますか？</h2><p>キャラ・凸・購入記録・継承印を含め、すべて失われます。必要なら先に書き出してください。</p><button class="danger wide" data-action="confirm-reset">すべて消去して最初から</button><button class="text-button" data-action="close">キャンセル</button>`),
-      'confirm-reset':()=>{if(stopIfStale())return;releaseHold();state=G.initialState();save();closeModal();page='home';render();toast('セーブを初期化しました');},
+      'confirm-reset':()=>{if(stopIfStale()){announce(false);return;}releaseHold();state=G.initialState();const saved=save();closeModal();page='home';render();announce(saved,'セーブを初期化しました');},
     };actions[b.dataset.action]?.();
   });
 });
@@ -379,7 +381,7 @@ $('#import-file').addEventListener('change',async e=>{
     if(file.size>1000000)throw Error('セーブファイルが大きすぎます');
     const imported=G.migrateSave(JSON.parse(await file.text()));pendingImport=restorePendingBattle(imported,G.validateSave(imported));
     modal(`<h2>セーブを読み込みますか？</h2><p>シーズン${pendingImport.season} · ${fmt(pendingImport.pulls)}連 · ${pendingImport.rank}位のデータで、現在の進行を置き換えます。</p><button id="confirm-import" class="primary wide">このデータに置き換える</button><button class="text-button" data-action="close">キャンセル</button>`);
-    $('#confirm-import').onclick=()=>{if(stopIfStale())return;try{releaseHold();}catch(err){toast(err.message);return;}state=restorePendingBattle(pendingImport,G.restore(pendingImport).state);save();closeModal();render();if(state.pendingBattle)resumeBattle();toast('セーブを読み込みました');};
+    $('#confirm-import').onclick=()=>{if(stopIfStale()){announce(false);return;}try{releaseHold();}catch(err){toast(err.message);return;}state=restorePendingBattle(pendingImport,G.restore(pendingImport).state);const saved=save();closeModal();render();if(state.pendingBattle)resumeBattle();announce(saved,'セーブを読み込みました');};
   }catch(err){toast('読み込めません：'+err.message);}
 });
 $('#settings').onclick=()=>{if(!playing)settings();};
