@@ -1,6 +1,11 @@
 // Phaser owns the illustrated stage; accessible HTML owns navigation and dialogs.
 import {byId} from './game.js';
 import {CHARACTER_ART,characterArt} from './character-art.js';
+// Shared stage art, and what each screen cannot be drawn without. Other screens draw only the garden.
+const STAGE_ART={garden:'./assets/garden.webp',court:'./assets/redesign/luna-court.webp',colosseum:'./assets/redesign/colosseum.webp',
+  party:'./assets/party.webp',observatory:'./assets/redesign/observatory.webp','lune-summon':'./assets/redesign/lune-summon.webp'};
+const SCENE_ART={home:['garden','court'],arena:['colosseum','party'],summon:['observatory','party','lune-summon']};
+const artFor=mode=>SCENE_ART[mode]||['garden'];
 export function createStage(parent, onError) {
   try { return createPhaserStage(parent,onError); }
   catch {
@@ -29,26 +34,20 @@ function createPhaserStage(parent, onError) {
       canvas=this.game?.canvas;
       canvas?.addEventListener('webglcontextlost',contextLost);
       canvas?.addEventListener('contextlost',contextLost);
-      this.load.image('garden','./assets/garden.webp');
-      this.load.image('observatory','./assets/redesign/observatory.webp');
-      this.load.image('colosseum','./assets/redesign/colosseum.webp');
-      this.load.image('court','./assets/redesign/luna-court.webp');
-      this.load.image('lune-summon','./assets/redesign/lune-summon.webp');
-      this.load.image('party','./assets/party.webp');
+      this.load.on('filecomplete',arrived);
+      for(const key of artFor(awaitingLive?'arena':queued?.[0]))this.load.image(key,STAGE_ART[key]);
       // Cast art is optional: every use falls back to the party atlas until it arrives.
       this.load.on('loaderror',file=>{if(file?.key?.startsWith('hero-')||file?.key==='luna')return;fail();});
     }
     create(){
       if(failed)return;
-      const source=this.textures.get('party').getSourceImage(),width=source.width,height=source.height;
-      // Art-directed atlas regions, kept as frames without modifying the original image.
-      const cuts=[0,.282,.507,.757,1];
-      for(let i=0;i<4;i++)this.textures.get('party').add(i,0,Math.round(width*cuts[i]),0,Math.round(width*(cuts[i+1]-cuts[i])),height);
       current=this;
       this.scale.on('resize',()=>{if(!finish&&liveState){const snapshot=liveState;clear();battle(snapshot,true,()=>{},()=>{});}else if(!finish&&queued)draw(...queued);});
-      if(awaitingLive){const snapshot=awaitingLive;awaitingLive=null;battle(snapshot,true,()=>{},()=>{});}else if(queued)draw(...queued);
-      // The first frame needs only the backdrops and the two heroines. Fetch the
-      // thirteen cast portraits afterwards and refresh an idle arena once they exist (#20).
+      if(this.textures.exists?.('party')!==false)cutParty();
+      present();
+      // The opening screen is drawn by now. Fetch the other screens' art next, then the
+      // cast portraits, and refresh an idle arena once those exist (#20).
+      for(const [key,src] of Object.entries(STAGE_ART))if(this.textures.exists?.(key)===false)this.load.image(key,src);
       for(const [id,src] of Object.entries(CHARACTER_ART))this.load.image(characterArt(id).key,src);
       this.load.image('luna','./assets/luna.webp');
       this.load.once('complete',()=>{if(!failed&&!finish&&!liveState&&queued?.[0]==='arena')draw(...queued);});
@@ -67,6 +66,22 @@ function createPhaserStage(parent, onError) {
   };
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(syncSize):null;
   observer?.observe(parent);
+  function ready(mode){return artFor(mode).every(key=>current.textures.exists?.(key)!==false);}
+  function cutParty(){
+    // Art-directed atlas regions, kept as frames without modifying the original image.
+    const party=current.textures.get('party'),{width,height}=party.getSourceImage(),cuts=[0,.282,.507,.757,1];
+    for(let i=0;i<4;i++)party.add(i,0,Math.round(width*cuts[i]),0,Math.round(width*(cuts[i+1]-cuts[i])),height);
+  }
+  function present(){
+    if(awaitingLive){if(!ready('arena'))return;const snapshot=awaitingLive;awaitingLive=null;battle(snapshot,true,()=>{},()=>{});}
+    else if(queued)draw(...queued);
+  }
+  // Late art completes the screen that is waiting for it and never redraws a finished one.
+  function arrived(key){
+    if(failed||!current)return;
+    if(key==='party')cutParty();
+    if(!finish&&!liveState&&artFor(awaitingLive?'arena':queued?.[0]).includes(key))present();
+  }
   function clear(){
     sequence++;battleActive=false;liveUnits=null;liveState=null;retainBattle=false;battleEffects=[];if(!current)return;
     current.time.timeScale=1;current.tweens.timeScale=1;
@@ -82,7 +97,8 @@ function createPhaserStage(parent, onError) {
   function draw(mode,state,reduced){
     awaitingLive=null;
     queued=[mode,state,reduced];if(failed||!current||finish)return;
-    clear();const {s,w,h}=backdrop(mode),mobile=w<650;
+    clear();if(!ready(mode))return;
+    const {s,w,h}=backdrop(mode),mobile=w<650;
     if(mode==='summon'&&state.summonBanner==='standard'){
       const compact=w<=1000;
       const narrow=w<=360;
@@ -135,7 +151,7 @@ function createPhaserStage(parent, onError) {
     cb();
   }
   function summon(result,characters,reduced,done){
-    if(!current){done();return;}
+    if(!current||!ready('summon')){done();return;}
     clear();finish=done;const ticket=sequence,{s,w,h}=backdrop('summon');
     const best=characters.sort((a,b)=>['C','UC','R','SR','SSR'].indexOf(b.rarity)-['C','UC','R','SR','SSR'].indexOf(a.rarity))[0];
     const color=best.rarity==='SSR'?0xffd68e:best.rarity==='SR'?0xc5a3ff:0x8edfff;
@@ -160,7 +176,7 @@ function createPhaserStage(parent, onError) {
     s.time.delayedCall(1550,reveal);
   }
   function battle(result,reduced,onFrame,done){
-    if(!current){if(result.live&&!failed){const last=result.frames.at(-1);awaitingLive={live:true,allies:last?.a??result.allies,enemy:{units:last?.b??result.enemy.units},frames:[]};}done();return;}
+    if(!current||!ready('arena')){if(result.live&&!failed){const last=result.frames.at(-1);awaitingLive={live:true,allies:last?.a??result.allies,enemy:{units:last?.b??result.enemy.units},frames:[]};}done();return;}
     if(!result.live||!liveUnits)clear();
     finish=done;battleActive=true;retainBattle=!!result.live;const ticket=sequence;
     const {s,w,h}=liveUnits?{s:current,w:current.scale.width,h:current.scale.height}:backdrop('arena');
