@@ -20,9 +20,10 @@ const problems=page=>page.evaluate(()=>[...document.querySelectorAll('.party .ca
 test('仲間画面の名前とレベルが、札に隠れず読める',async({page},info)=>{
   test.skip(info.project.name!=='desktop','画面サイズはこの中で切り替える');
   const every=(n,list=G.CHARACTERS)=>Object.fromEntries(list.map(c=>[c.id,n]));
-  const full={counts:every(1),promotions:every(1),confirmedCounts:every(1),levels:every(100,G.CHARACTERS.filter(G.isHero)),dust:1e9,team:['sol','flora','ash','noel']};
+  const full={counts:every(1),promotions:every(1),confirmedCounts:every(1),levels:every(49,G.CHARACTERS.filter(G.isHero)),campaignCleared:1,dust:1e9,team:['sol','flora','ash','noel']};
   const game=new AstralPage(page);await game.moveToPage(data,full);await game.openPage('collection');
-  await expect(page.locator('.roster .grow-flag').first()).toBeVisible();
+  // Every card carries a badge; a rejected save would fall back to the three starters.
+  await expect(page.locator('.roster .grow-flag')).toHaveCount(G.CHARACTERS.length);
   for(const [width,height] of [[651,900],[768,1024],[1024,768],[1100,900],[1101,800],[1280,720],[1440,900]]){
     await page.setViewportSize({width,height});
     expect.soft(await problems(page),`${width}×${height}`).toEqual([]);

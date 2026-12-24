@@ -867,9 +867,11 @@ body.royal[data-page=collection] #main .astral-collection .card-frame:is(.tier-4
   body.royal[data-page=collection] #main .astral-collection .formation{width:100%}
   body.royal[data-page=collection] #main .astral-collection .party{max-width:560px}
 }
-/* Short desktop: the 80px cards have no room for two stacked badges above the name. */
+/* Short desktop: tighter badges and name rows, so two badges, the name and the level all fit the 80px cards. */
 @media(min-width:1101px) and (max-height:800px){
-  body.royal[data-page=collection] #main .astral-collection .roster .team-flag+.grow-flag{top:auto;bottom:6px}
+  body.royal[data-page=collection] #main .astral-collection .roster .card-flag{top:3px;padding-block:0;line-height:13px}
+  body.royal[data-page=collection] #main .astral-collection .roster .team-flag+.grow-flag{top:19px}
+  body.royal[data-page=collection] #main .astral-collection .roster .card-name{padding-bottom:5px}
 }
 
 /* ===== Shop: exchange-counter art direction (scoped to .exchange-shop only) ===== */
